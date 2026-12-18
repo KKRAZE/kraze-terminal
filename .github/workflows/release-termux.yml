@@ -2,10 +2,7 @@ name: Build and publish Termux package
 
 on:
   push:
-    tags:
-      - "v*"
-  release:
-    types: [published]
+    branches: [main]
 
 permissions:
   contents: write
@@ -34,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="0.1.4"
           PKG="$RUNNER_TEMP/kraze-deb"
           mkdir -p "$PKG/DEBIAN" "$PKG/data/data/com.termux/files/usr/bin"
           sed "s/^Version: .*/Version: ${VERSION}/" packaging/termux/control > "$PKG/DEBIAN/control"
@@ -47,5 +44,7 @@ jobs:
       - name: Publish GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v0.1.4
+          target_commitish: main
           files: ${{ runner.temp }}/kraze-termux-aarch64.deb
           generate_release_notes: true

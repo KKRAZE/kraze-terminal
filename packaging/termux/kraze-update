@@ -1,0 +1,46 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+REPO="KKRAZE/kraze-terminal"
+API="https://api.github.com/repos/$REPO/releases/latest"
+MODE="${1:-interactive}"
+
+if ! command -v curl >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+  echo "Missing dependencies. Run: pkg install curl jq"
+  exit 1
+fi
+
+release="$(curl -fsSL "$API")" || { echo "Could not check GitHub for updates."; exit 1; }
+latest="$(printf '%s' "$release" | jq -r '.tag_name // empty' | sed 's/^v//')"
+url="$(printf '%s' "$release" | jq -r '.assets[]? | select(.name == "kraze-termux-aarch64.deb") | .browser_download_url' | head -n 1)"
+if [ -z "$latest" ] || [ -z "$url" ]; then
+  echo "No published KRAZE Termux package was found."
+  exit 1
+fi
+
+installed="$(dpkg-query -W -f='${Version}' kraze-terminal 2>/dev/null || true)"
+if [ -z "$installed" ]; then
+  echo "KRAZE is not installed as a .deb package yet. Install it using the GitHub installer."
+  exit 1
+fi
+
+if dpkg --compare-versions "$latest" le "$installed"; then
+  [ "$MODE" = "--notify" ] || echo "KRAZE is up to date (v$installed)."
+  exit 0
+fi
+
+if [ "$MODE" = "--notify" ]; then
+  echo "KRAZE update available: v$installed -> v$latest. Run: kraze-update"
+  exit 0
+fi
+
+echo "KRAZE update available: v$installed -> v$latest"
+printf "Install update now? [y/N] "
+read answer
+case "$answer" in y|Y|yes|YES) ;; *) echo "Update skipped."; exit 0 ;; esac
+
+tmp="$(mktemp "${TMPDIR:-/data/data/com.termux/files/usr/tmp}/kraze-update.XXXXXX.deb")"
+trap 'rm -f "$tmp"' EXIT HUP INT TERM
+curl -fL "$url" -o "$tmp"
+apt install -y "$tmp"
+echo "KRAZE updated to v$latest."

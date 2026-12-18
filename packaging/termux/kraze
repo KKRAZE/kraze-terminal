@@ -1,0 +1,12 @@
+#!/data/data/com.termux/files/usr/bin/sh
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+CHECK_DIR="$PREFIX/var/lib/kraze-terminal"
+CHECK_FILE="$CHECK_DIR/last-check"
+NOW="$(date +%s 2>/dev/null || echo 0)"
+LAST="$(cat "$CHECK_FILE" 2>/dev/null || echo 0)"
+if [ "$NOW" -gt 0 ] && [ "$((NOW - LAST))" -ge 43200 ]; then
+  mkdir -p "$CHECK_DIR" 2>/dev/null || true
+  echo "$NOW" > "$CHECK_FILE" 2>/dev/null || true
+  "$PREFIX/bin/kraze-update" --notify 2>/dev/null || true
+fi
+exec "$PREFIX/bin/kraze-bin" "$@"

@@ -42,6 +42,7 @@ jobs:
           install -m 0755 target/aarch64-linux-android/release/kraze-mobile "$PKG/data/data/com.termux/files/usr/bin/kraze-bin"
           install -m 0755 packaging/termux/kraze "$PKG/data/data/com.termux/files/usr/bin/kraze"
           install -m 0755 packaging/termux/kraze-update "$PKG/data/data/com.termux/files/usr/bin/kraze-update"
+          install -m 0755 packaging/termux/kraze-uninstall "$PKG/data/data/com.termux/files/usr/bin/kraze-uninstall"
           dpkg-deb --build --root-owner-group "$PKG" "$RUNNER_TEMP/kraze-termux-aarch64.deb"
       - name: Publish GitHub Release asset
         uses: softprops/action-gh-release@v2

@@ -1,12 +1,15 @@
 #!/data/data/com.termux/files/usr/bin/sh
 set -eu
-PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 REPO="KKRAZE/kraze-terminal"
 API="https://api.github.com/repos/$REPO/releases/latest"
 MODE="${1:-interactive}"
 
 if ! command -v curl >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
   echo "Missing dependencies. Run: pkg install curl jq"
+  exit 1
+fi
+if ! command -v dpkg >/dev/null 2>&1 || ! command -v dpkg-query >/dev/null 2>&1; then
+  echo "Missing dpkg. Run: pkg install dpkg"
   exit 1
 fi
 
@@ -20,7 +23,8 @@ fi
 
 installed="$(dpkg-query -W -f='${Version}' kraze-terminal 2>/dev/null || true)"
 if [ -z "$installed" ]; then
-  echo "KRAZE is not installed as a .deb package yet. Install it using the GitHub installer."
+  echo "KRAZE is not installed as a .deb package yet."
+  echo "Install it using the GitHub installer first."
   exit 1
 fi
 
@@ -42,5 +46,6 @@ case "$answer" in y|Y|yes|YES) ;; *) echo "Update skipped."; exit 0 ;; esac
 tmp="$(mktemp "${TMPDIR:-/data/data/com.termux/files/usr/tmp}/kraze-update.XXXXXX.deb")"
 trap 'rm -f "$tmp"' EXIT HUP INT TERM
 curl -fL "$url" -o "$tmp"
-apt install -y "$tmp"
+echo "Installing package with dpkg..."
+dpkg -i "$tmp"
 echo "KRAZE updated to v$latest."

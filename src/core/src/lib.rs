@@ -1,7 +1,10 @@
 use std::env;
 use std::fs;
+use std::io::{self, Write};
 use std::path::Path;
 use std::process::Command;
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeviceKind { Android, Desktop }
@@ -78,17 +81,73 @@ pub fn network() -> String {
     run("ip", &["-brief", "address"]).or_else(|| run("ifconfig", &[])).unwrap_or_else(|| "Network details unavailable (install iproute2 or net-tools)".into())
 }
 
+fn animations_enabled() -> bool {
+    env::var_os("KRAZE_NO_ANIMATION").is_none()
+        && env::var("TERM").map(|v| v != "dumb").unwrap_or(true)
+}
+
+fn type_line(line: &str, delay_ms: u64) {
+    let mut out = io::stdout();
+    for ch in line.chars() {
+        print!("{ch}");
+        let _ = out.flush();
+        if delay_ms > 0 { thread::sleep(Duration::from_millis(delay_ms)); }
+    }
+    println!();
+}
+
 pub fn print_header() {
-    let green = "\x1b[1;32m";
-    let dim = "\x1b[2;32m";
-    let reset = "\x1b[0m";
-    println!("{green}██╗  ██╗██████╗  █████╗ ███████╗███████╗");
-    println!("██║ ██╔╝██╔══██╗██╔══██╗╚══███╔╝██╔════╝");
-    println!("█████╔╝ ██████╔╝███████║  ███╔╝ █████╗");
-    println!("██╔═██╗ ██╔══██╗██╔══██║ ███╔╝  ██╔══╝");
-    println!("██║  ██╗██║  ██║██║  ██║███████╗███████╗");
-    println!("╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝");
-    println!("{dim}          UNIVERSAL TERMINAL v0.1{reset}");
+    const GREEN: &str = "\x1b[38;2;118;255;3m";
+    const DIM: &str = "\x1b[38;2;76;150;28m";
+    const WHITE: &str = "\x1b[1;37m";
+    const RESET: &str = "\x1b[0m";
+
+    let art_a = [
+        "██╗  ██╗██████╗  █████╗ ███████╗███████╗",
+        "██║ ██╔╝██╔══██╗██╔══██╗╚══███╔╝██╔════╝",
+        "█████╔╝ ██████╔╝███████║  ███╔╝ █████╗  ",
+        "██╔═██╗ ██╔══██╗██╔══██║ ███╔╝  ██╔══╝  ",
+        "██║  ██╗██║  ██║██║  ██║███████╗███████╗",
+        "╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝",
+    ];
+    let art_b = [
+        "╭──────────────────────────────────────╮",
+        "│  ██╗  ██╗██████╗  █████╗ ███████╗     │",
+        "│  ██║ ██╔╝██╔══██╗██╔══██╗╚══███╔╝     │",
+        "│  █████╔╝ ██████╔╝███████║  ███╔╝      │",
+        "│  ██╔═██╗ ██╔══██╗██╔══██║ ███╔╝       │",
+        "│  ██║  ██╗██║  ██║██║  ██║███████╗     │",
+        "╰──────────────────────────────────────╯",
+    ];
+    let art_c = [
+        "ＫＫＲＡＺＥ  //  TERMINAL",
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "     SYSTEMS READY  •  BUILD SMARTER",
+    ];
+
+    let seed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().subsec_nanos() as usize;
+    let style = seed % 3;
+    let animated = animations_enabled();
+
+    println!();
+    match style {
+        0 => for line in art_a { println!("{GREEN}{line}{RESET}"); },
+        1 => for line in art_b { println!("{GREEN}{line}{RESET}"); },
+        _ => {
+            for (i, line) in art_c.iter().enumerate() {
+                if i == 0 { println!("{WHITE}{line}{RESET}"); }
+                else { println!("{GREEN}{line}{RESET}"); }
+            }
+        }
+    }
+    println!("{DIM}          BUILD SMARTER. WORK SIMPLER.{RESET}");
+    if animated {
+        type_line(&format!("{GREEN}          [ SYSTEM INITIALIZING ]{RESET}"), 7);
+    } else {
+        println!("{GREEN}          [ SYSTEM INITIALIZING ]{RESET}");
+    }
+    println!("{DIM}          KRAZE TERMINAL  •  v0.1{RESET}");
+    println!();
 }
 
 pub fn dashboard(force_mobile: bool) {
@@ -102,7 +161,7 @@ pub fn dashboard(force_mobile: bool) {
     if kind == DeviceKind::Android { println!("\n== BATTERY ==\n{}", battery()); }
     println!("\n== NETWORK ==\n{}", network());
     println!("\nKRAZE CORE ONLINE | {}", run("date", &[]).unwrap_or_default());
-    println!("Type `khelp` for commands.");
+    println!("Type khelp for commands.");
 }
 
 pub fn help() {

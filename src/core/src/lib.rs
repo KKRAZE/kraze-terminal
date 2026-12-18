@@ -157,7 +157,7 @@ pub fn print_header() {
     ];
 
     let seed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().subsec_nanos() as usize;
-    let style = seed % 6;
+    let style = seed % 8;
     let animated = animations_enabled();
 
     println!();
@@ -168,7 +168,8 @@ pub fn print_header() {
         3 => for line in art_d { println!("{GREEN}{line}{RESET}"); },
         4 => for line in art_e { println!("{GREEN}{line}{RESET}"); },
         5 => for line in art_f { println!("{GREEN}{line}{RESET}"); },
-        _ => for line in art_g.iter().chain(art_h.iter()) { println!("{GREEN}{line}{RESET}"); },
+        6 => for line in art_g { println!("{GREEN}{line}{RESET}"); },
+        _ => for line in art_h { println!("{GREEN}{line}{RESET}"); },
     }
     println!("{DIM}          BUILD SMARTER. WORK SIMPLER.{RESET}");
     if animated {

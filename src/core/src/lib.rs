@@ -1,0 +1,124 @@
+use std::env;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceKind { Android, Desktop }
+
+pub fn detect_device() -> DeviceKind {
+    if env::var_os("ANDROID_ROOT").is_some()
+        || Path::new("/system/build.prop").exists()
+        || Command::new("getprop").arg("ro.build.version.release").output().map(|o| o.status.success() && !String::from_utf8_lossy(&o.stdout).trim().is_empty()).unwrap_or(false)
+    { DeviceKind::Android } else { DeviceKind::Desktop }
+}
+
+pub fn terminal_width() -> usize {
+    env::var("COLUMNS").ok().and_then(|v| v.parse().ok()).filter(|v| *v > 0).unwrap_or(80)
+}
+
+fn run(command: &str, args: &[&str]) -> Option<String> {
+    let output = Command::new(command).args(args).output().ok()?;
+    if !output.status.success() { return None; }
+    Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+fn read_first_line(path: &str) -> Option<String> {
+    fs::read_to_string(path).ok().map(|s| s.lines().next().unwrap_or("").trim().to_string()).filter(|s| !s.is_empty())
+}
+
+pub fn battery() -> String {
+    if let Some(value) = run("termux-battery-status", &[]) { return value; }
+    let root = Path::new("/sys/class/power_supply");
+    if let Ok(entries) = fs::read_dir(root) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            let kind = fs::read_to_string(p.join("type")).unwrap_or_default();
+            if kind.trim() == "Battery" {
+                if let Some(capacity) = fs::read_to_string(p.join("capacity")).ok() {
+                    return format!("{}%", capacity.trim());
+                }
+            }
+        }
+    }
+    "Not available on this system".into()
+}
+
+pub fn system_info() -> Vec<(String, String)> {
+    let os = if detect_device() == DeviceKind::Android {
+        format!("Android {}", run("getprop", &["ro.build.version.release"]).unwrap_or_else(|| "(version unknown)".into()))
+    } else if cfg!(target_os = "windows") { "Windows".into() }
+      else if cfg!(target_os = "macos") { "macOS".into() }
+      else if cfg!(target_os = "linux") { "Linux".into() }
+      else { env::consts::OS.into() };
+    let model = run("getprop", &["ro.product.model"]).filter(|s| !s.is_empty())
+        .or_else(|| run("hostname", &[])).unwrap_or_else(|| "Unknown device".into());
+    let cpu = read_first_line("/proc/cpuinfo").unwrap_or_else(|| "See OS system monitor".into());
+    let ram = fs::read_to_string("/proc/meminfo").ok().and_then(|data| {
+        let total = data.lines().find(|l| l.starts_with("MemTotal:"))?.split_whitespace().nth(1)?.parse::<u64>().ok()?;
+        let available = data.lines().find(|l| l.starts_with("MemAvailable:"))?.split_whitespace().nth(1)?.parse::<u64>().ok()?;
+        Some(format!("{} MiB used / {} MiB total", (total.saturating_sub(available))/1024, total/1024))
+    }).unwrap_or_else(|| "Not available".into());
+    vec![
+        ("OS".into(), os),
+        ("Device".into(), model),
+        ("Architecture".into(), env::consts::ARCH.into()),
+        ("Kernel".into(), run("uname", &["-r"]).unwrap_or_else(|| "Not available".into())),
+        ("CPU".into(), cpu),
+        ("RAM".into(), ram),
+        ("Uptime".into(), run("uptime", &["-p"]).or_else(|| run("uptime", &[])).unwrap_or_else(|| "Not available".into())),
+    ]
+}
+
+pub fn storage() -> String {
+    run("df", &["-h", if cfg!(target_os = "windows") { "C:\\" } else { "." }]).unwrap_or_else(|| "Storage command unavailable".into())
+}
+
+pub fn network() -> String {
+    run("ip", &["-brief", "address"]).or_else(|| run("ifconfig", &[])).unwrap_or_else(|| "Network details unavailable (install iproute2 or net-tools)".into())
+}
+
+pub fn print_header() {
+    let green = "\x1b[1;32m";
+    let dim = "\x1b[2;32m";
+    let reset = "\x1b[0m";
+    println!("{green}██╗  ██╗██████╗  █████╗ ███████╗███████╗");
+    println!("██║ ██╔╝██╔══██╗██╔══██╗╚══███╔╝██╔════╝");
+    println!("█████╔╝ ██████╔╝███████║  ███╔╝ █████╗");
+    println!("██╔═██╗ ██╔══██╗██╔══██║ ███╔╝  ██╔══╝");
+    println!("██║  ██╗██║  ██║██║  ██║███████╗███████╗");
+    println!("╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝");
+    println!("{dim}          UNIVERSAL TERMINAL v0.1{reset}");
+}
+
+pub fn dashboard(force_mobile: bool) {
+    print_header();
+    let kind = if force_mobile { DeviceKind::Android } else { detect_device() };
+    let title = if kind == DeviceKind::Android { "MOBILE SYSTEM" } else { "DESKTOP SYSTEM" };
+    println!("\n== {title} ==");
+    if terminal_width() < 60 { println!("[compact layout]"); }
+    for (key, value) in system_info() { println!("{key:>14}: {value}"); }
+    println!("\n== STORAGE ==\n{}", storage());
+    if kind == DeviceKind::Android { println!("\n== BATTERY ==\n{}", battery()); }
+    println!("\n== NETWORK ==\n{}", network());
+    println!("\nKRAZE CORE ONLINE | {}", run("date", &[]).unwrap_or_default());
+    println!("Type `khelp` for commands.");
+}
+
+pub fn help() {
+    println!("KRAZE TERMINAL COMMANDS\n  k          Dashboard\n  ksys       System information\n  knet       Network information\n  kstorage   Storage information\n  kbat       Battery information\n  khelp      Help\n  kversion   Version");
+}
+
+pub fn dispatch(force_mobile: bool) {
+    let args: Vec<String> = env::args().skip(1).collect();
+    match args.first().map(String::as_str).unwrap_or("dashboard") {
+        "dashboard" | "" => dashboard(force_mobile),
+        "ksys" => for (k, v) in system_info() { println!("{k}: {v}"); },
+        "knet" => println!("{}", network()),
+        "kstorage" => println!("{}", storage()),
+        "kbat" => println!("{}", battery()),
+        "khelp" | "help" => help(),
+        "kversion" => println!("KRAZE Terminal v0.1.0"),
+        other => { eprintln!("Unknown command: {other}"); help(); std::process::exit(2); }
+    }
+}

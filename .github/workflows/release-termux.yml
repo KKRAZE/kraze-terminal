@@ -1,0 +1,48 @@
+name: Build and publish Termux package
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  termux-aarch64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source bundle
+        run: |
+          unzip -q kraze-terminal-source.zip -d "$RUNNER_TEMP/source"
+          echo "PROJECT_DIR=$RUNNER_TEMP/source/kraze-terminal" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: android-actions/setup-android@v3
+      - name: Install Android NDK
+        run: sdkmanager "ndk;27.2.12479018"
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build Android ARM64 binary
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          cargo ndk -t arm64-v8a build --release -p kraze-mobile
+      - name: Assemble Termux .deb
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          PKG="$RUNNER_TEMP/kraze-deb"
+          mkdir -p "$PKG/DEBIAN" "$PKG/data/data/com.termux/files/usr/bin"
+          sed "s/^Version: .*/Version: ${VERSION}/" packaging/termux/control > "$PKG/DEBIAN/control"
+          install -m 0755 target/aarch64-linux-android/release/kraze-mobile "$PKG/data/data/com.termux/files/usr/bin/kraze-bin"
+          install -m 0755 packaging/termux/kraze "$PKG/data/data/com.termux/files/usr/bin/kraze"
+          install -m 0755 packaging/termux/kraze-update "$PKG/data/data/com.termux/files/usr/bin/kraze-update"
+          dpkg-deb --build --root-owner-group "$PKG" "$RUNNER_TEMP/kraze-termux-aarch64.deb"
+      - name: Publish GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ runner.temp }}/kraze-termux-aarch64.deb
+          generate_release_notes: true

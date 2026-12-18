@@ -124,21 +124,51 @@ pub fn print_header() {
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "     SYSTEMS READY  •  BUILD SMARTER",
     ];
+    let art_d = [
+        "      .--------------------------.",
+        "      |  K R A Z E  //  CORE     |",
+        "      |  [##########]  ONLINE    |",
+        "      '--------------------------'",
+    ];
+    let art_e = [
+        "  _  __ ____  ___   ______ ______",
+        " | |/ // __ |/ _ | / ____// ____/",
+        " |   // /_/ // __ |/ /   / __/   ",
+        " |   // _, _// /_/ / /___/ /___   ",
+        " |_//_/ |_|_/_____/\\____/_____/   ",
+    ];
+    let art_f = [
+        "  +--------------------------------+",
+        "  |  KRAZE TERMINAL                |",
+        "  |  > ACCESS: LOCAL               |",
+        "  |  > STATUS: READY               |",
+        "  +--------------------------------+",
+    ];
+    let art_g = [
+        "       [ K ]  [ R ]  [ Z ]",
+        "     =======================",
+        "       BUILD  /  CREATE  /  RUN",
+    ];
+    let art_h = [
+        "  /\\  KRAZE  /\\",
+        " <  > TERMINAL <  >",
+        "  \\/  SYSTEMS \\/",
+        "       ONLINE",
+    ];
 
     let seed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().subsec_nanos() as usize;
-    let style = seed % 3;
+    let style = seed % 6;
     let animated = animations_enabled();
 
     println!();
     match style {
         0 => for line in art_a { println!("{GREEN}{line}{RESET}"); },
         1 => for line in art_b { println!("{GREEN}{line}{RESET}"); },
-        _ => {
-            for (i, line) in art_c.iter().enumerate() {
-                if i == 0 { println!("{WHITE}{line}{RESET}"); }
-                else { println!("{GREEN}{line}{RESET}"); }
-            }
-        }
+        2 => for line in art_c { println!("{GREEN}{line}{RESET}"); },
+        3 => for line in art_d { println!("{GREEN}{line}{RESET}"); },
+        4 => for line in art_e { println!("{GREEN}{line}{RESET}"); },
+        5 => for line in art_f { println!("{GREEN}{line}{RESET}"); },
+        _ => for line in art_g.iter().chain(art_h.iter()) { println!("{GREEN}{line}{RESET}"); },
     }
     println!("{DIM}          BUILD SMARTER. WORK SIMPLER.{RESET}");
     if animated {

@@ -1,0 +1,23 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+
+if ! dpkg-query -W -f='${Status}' kraze-terminal 2>/dev/null | grep -q 'install ok installed'; then
+  echo "KRAZE Terminal is not installed as a package."
+  exit 1
+fi
+
+printf "Uninstall KRAZE Terminal? [y/N] "
+IFS= read -r answer
+case "$answer" in
+  y|Y|yes|YES) ;;
+  *) echo "Uninstall cancelled."; exit 0 ;;
+esac
+
+apt remove -y kraze-terminal
+echo "KRAZE Terminal has been uninstalled."
+if [ -e "$PREFIX/bin/kraze.manual-backup" ]; then
+  echo "Your previous manual binary is still saved at:"
+  echo "$PREFIX/bin/kraze.manual-backup"
+fi

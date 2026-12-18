@@ -1,0 +1,7 @@
+Package: kraze-terminal
+Version: 0.1.0
+Architecture: aarch64
+Maintainer: KKRAZE
+Depends: curl, jq
+Description: Lightweight KRAZE system dashboard for Termux
+ A small Rust-based terminal dashboard and system diagnostics tool.

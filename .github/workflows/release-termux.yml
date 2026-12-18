@@ -31,6 +31,7 @@ jobs:
           PKG="$RUNNER_TEMP/kraze-deb"
           mkdir -p "$PKG/DEBIAN" "$PKG/data/data/com.termux/files/usr/bin"
           sed "s/^Version: .*/Version: ${VERSION}/" packaging/termux/control > "$PKG/DEBIAN/control"
+          install -m 0755 packaging/termux/preinst "$PKG/DEBIAN/preinst"
           install -m 0755 target/aarch64-linux-android/release/kraze-mobile "$PKG/data/data/com.termux/files/usr/bin/kraze-bin"
           install -m 0755 packaging/termux/kraze "$PKG/data/data/com.termux/files/usr/bin/kraze"
           install -m 0755 packaging/termux/kraze-update "$PKG/data/data/com.termux/files/usr/bin/kraze-update"

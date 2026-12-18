@@ -4,15 +4,23 @@ Lightweight Rust terminal dashboard with separate Android/Termux and desktop bin
 
 ## Termux install
 
-After the first GitHub Release contains `kraze-termux-aarch64.deb`:
+Install dependencies once:
 
 ```sh
 pkg install curl jq
-curl -fsSL https://raw.githubusercontent.com/KKRAZE/kraze-terminal/main/scripts/install-termux.sh -o install-kraze.sh
-sh install-kraze.sh
 ```
 
-Then run `kraze`. The launcher checks GitHub for updates at most once every 12 hours. Run `kraze-update` to review and install an update.
+Then install or update KRAZE with one command:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/KKRAZE/kraze-terminal/main/scripts/install-termux.sh | sh
+```
+
+Run `kraze`. The launcher checks GitHub for updates at most once every 12 hours. Run `kraze-update` to review and install an update.
+
+## Uninstall
+
+Run `kraze-uninstall` and confirm with `y`. Any previous manual binary backup named `kraze.manual-backup` is left untouched. The uninstall removes the KRAZE package only; it does not remove your Termux home files or the curl/jq dependencies.
 
 ## Publishing a release
 
@@ -35,5 +43,6 @@ cargo build --release -p kraze-desktop
 - `kraze khelp` - help
 - `kraze kversion` - version
 - `kraze-update` - check and install a newer GitHub release
+- `kraze-uninstall` - safely remove the Termux package after confirmation
 
 This is a terminal executable, not a graphical APK. The release workflow currently targets Android ARM64 / Termux. A manually copied binary is not registered with dpkg; install the first .deb once to enable package-managed upgrades.

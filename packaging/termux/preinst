@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -e
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+OLD="$PREFIX/bin/kraze"
+
+# Preserve a manually copied pre-.deb binary so dpkg can own the command path.
+if [ -e "$OLD" ]; then
+  if ! dpkg-query -S "$OLD" 2>/dev/null | grep -q '^kraze-terminal:'; then
+    mv "$OLD" "$PREFIX/bin/kraze.manual-backup"
+    echo "Saved previous manual KRAZE binary as kraze.manual-backup"
+  fi
+fi
+exit 0

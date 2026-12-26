@@ -119,7 +119,7 @@ fn put_line(out: &mut io::Stdout, x: u16, y: u16, text: &str, width: usize) -> i
     Ok(())
 }
 
-fn draw(selected: usize, is_android: bool) -> io::Result<()> {
+fn draw(selected: usize, panel: &str) -> io::Result<()> {
     let mut out = io::stdout();
     let (width, height) = terminal::size().unwrap_or((80, 24));
     let width = width.max(1) as usize;
@@ -129,7 +129,6 @@ fn draw(selected: usize, is_android: bool) -> io::Result<()> {
     put_line(&mut out, 0, 0, "K R A Z E  // CONTROL CENTER", width)?;
     put_line(&mut out, 0, 1, "Arrows: switch panel   Esc: overview   Q: quit", width)?;
 
-    let panel = panel_text(ITEMS[selected].1, is_android);
     if width < 32 {
         // A single-column menu avoids collisions on very narrow terminals.
         put_line(&mut out, 0, 3, "MODULES", width)?;
@@ -145,7 +144,7 @@ fn draw(selected: usize, is_android: bool) -> io::Result<()> {
         let heading = format!("{} PANEL", ITEMS[selected].0.to_ascii_uppercase());
         put_line(&mut out, 0, panel_y, &heading, width)?;
         let panel_width = width.saturating_sub(1);
-        let lines = wrap_lines(&panel, panel_width);
+        let lines = wrap_lines(panel, panel_width);
         for (index, line) in lines.iter().enumerate() {
             let y = panel_y + 1 + index as u16;
             if y >= height.saturating_sub(1) { break; }
@@ -178,7 +177,7 @@ fn draw(selected: usize, is_android: bool) -> io::Result<()> {
         put_line(&mut out, 1, 3, "MODULES", 20)?;
         put_line(&mut out, 25, 3, "LIVE PANEL", width.saturating_sub(25))?;
         let panel_width = width.saturating_sub(27);
-        let panel_lines = wrap_lines(&panel, panel_width);
+        let panel_lines = wrap_lines(panel, panel_width);
         let rows = (ITEMS.len()).max(panel_lines.len());
         for row in 0..rows {
             let y = 4 + row as u16;
@@ -213,21 +212,28 @@ pub fn run(is_android: bool) {
     }
 
     let mut selected = 0usize;
+    let mut panel = panel_text(ITEMS[selected].1, is_android);
     let mut should_quit = false;
 
     loop {
-        if draw(selected, is_android).is_err() { break; }
+        if draw(selected, &panel).is_err() { break; }
         match event::read() {
-            Ok(Event::Key(key)) => match key.code {
-                KeyCode::Up | KeyCode::Left => selected = if selected == 0 { ITEMS.len() - 1 } else { selected - 1 },
-                KeyCode::Down | KeyCode::Right => selected = (selected + 1) % ITEMS.len(),
-                KeyCode::Home => selected = 0,
-                KeyCode::End => selected = ITEMS.len() - 1,
-                KeyCode::Enter => {}
-                KeyCode::Esc => selected = 0,
-                KeyCode::Char('q') | KeyCode::Char('Q') => should_quit = true,
-                KeyCode::Char('r') | KeyCode::Char('R') => {}
-                _ => {}
+            Ok(Event::Key(key)) => {
+                let previous = selected;
+                match key.code {
+                    KeyCode::Up | KeyCode::Left => selected = if selected == 0 { ITEMS.len() - 1 } else { selected - 1 },
+                    KeyCode::Down | KeyCode::Right => selected = (selected + 1) % ITEMS.len(),
+                    KeyCode::Home => selected = 0,
+                    KeyCode::End => selected = ITEMS.len() - 1,
+                    KeyCode::Enter => {}
+                    KeyCode::Esc => selected = 0,
+                    KeyCode::Char('q') | KeyCode::Char('Q') => should_quit = true,
+                    KeyCode::Char('r') | KeyCode::Char('R') => panel = panel_text(ITEMS[selected].1, is_android),
+                    _ => {}
+                }
+                if selected != previous {
+                    panel = panel_text(ITEMS[selected].1, is_android);
+                }
             },
             Ok(Event::Resize(_, _)) => {}
             Ok(_) => {}

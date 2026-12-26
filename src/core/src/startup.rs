@@ -56,6 +56,60 @@ fn check(label: &str, ok: bool) {
     println!("  {color}{}{status}{}{RESET}  {label}", "[ ", " ]");
 }
 
+fn storage_summary(raw: &str) -> String {
+    raw.lines().skip(1).find_map(|row| {
+        let fields: Vec<&str> = row.split_whitespace().collect();
+        if fields.len() >= 6 {
+            Some(format!("{} used / {} total ({} free, {})", fields[2], fields[1], fields[3], fields[4]))
+        } else { None }
+    }).unwrap_or_else(|| "Unavailable".into())
+}
+
+fn battery_summary(raw: &str) -> String {
+    if raw.trim_start().starts_with('{') {
+        let number = |key: &str| -> Option<String> {
+            let marker = format!("\"{key}\"");
+            let tail = raw.split_once(&marker)?.1.split_once(':')?.1.trim_start();
+            let value: String = tail.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+            if value.is_empty() { None } else { Some(value) }
+        };
+        let word = |key: &str| -> Option<String> {
+            let marker = format!("\"{key}\"");
+            let tail = raw.split_once(&marker)?.1.split_once(':')?.1.trim_start();
+            let value = tail.strip_prefix('"')?.split('"').next()?;
+            Some(value.to_string())
+        };
+        let mut parts = Vec::new();
+        if let Some(v) = number("percentage") { parts.push(format!("{v}%")); }
+        if let Some(v) = word("status") { parts.push(v.to_ascii_uppercase()); }
+        if let Some(v) = number("temperature") { parts.push(format!("{v}°C")); }
+        if !parts.is_empty() { return parts.join(" | "); }
+    }
+    raw.trim().to_string()
+}
+
+fn network_summary(raw: &str) -> Vec<String> {
+    let mut lines = Vec::new();
+    for row in raw.lines() {
+        let fields: Vec<&str> = row.split_whitespace().collect();
+        if fields.len() < 3 || fields[0] == "lo" { continue; }
+        let name = fields[0];
+        let state = fields[1];
+        let address = fields.iter().find(|v| v.contains('.') && v.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(false)).copied();
+        let label = if name.starts_with("wlan") { "Wi-Fi" }
+            else if name.starts_with("rmnet") { "Mobile data" }
+            else if name.starts_with("tun") { "VPN" }
+            else { continue };
+        let status = if state == "UP" { "Connected" } else { "Disconnected" };
+        lines.push(match address {
+            Some(ip) => format!("{label}: {status} ({ip})"),
+            None => format!("{label}: {status}"),
+        });
+    }
+    if lines.is_empty() { lines.push("No active network interfaces detected".into()); }
+    lines
+}
+
 pub fn run() {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     let (last, count) = record_session(now);
@@ -107,4 +161,16 @@ pub fn run() {
     println!("{DIM}  Opening dashboard...{RESET}");
     if animated { thread::sleep(Duration::from_millis(300)); }
     println!();
+
+    println!("{WHITE}  MOBILE DASHBOARD{RESET}");
+    for (key, value) in info.iter().filter(|(key, _)| ["OS", "Device", "Architecture", "RAM", "Uptime"].contains(&key.as_str())) {
+        println!("  {key:<12} {value}");
+    }
+    println!("  STORAGE      {}", storage_summary(&storage));
+    println!("  BATTERY      {}", battery_summary(&battery));
+    for item in network_summary(&network) { println!("  {item}"); }
+    println!();
+    println!("{GREEN}  KRAZE CORE ONLINE{RESET}");
+    println!("  Type khelp for commands.");
+
 }

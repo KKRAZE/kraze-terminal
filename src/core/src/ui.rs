@@ -56,7 +56,7 @@ fn panel_text(page: Page, is_android: bool) -> String {
             else { panel.push_str("Battery telemetry is available on supported devices."); }
         }
         Page::Help => {
-            panel.push_str("KEYBOARD SHORTCUTS\n\n↑ / ↓ / ← / →  Move through modules\nEnter           Select module\nEsc             Return to Overview\nR               Refresh\nQ               Quit");
+            panel.push_str("KEYBOARD SHORTCUTS\n\n↑ / ↓ / ← / →  Switch panels\nEsc             Return to Overview\nR               Redraw current panel\nQ               Quit");
         }
     }
     panel
@@ -127,7 +127,7 @@ fn draw(selected: usize, is_android: bool) -> io::Result<()> {
     execute!(out, MoveTo(0, 0), Clear(ClearType::All))?;
 
     put_line(&mut out, 0, 0, "K R A Z E  // CONTROL CENTER", width)?;
-    put_line(&mut out, 0, 1, "Arrows: navigate   R: refresh   Q: quit", width)?;
+    put_line(&mut out, 0, 1, "Arrows: switch panel   Esc: overview   Q: quit", width)?;
 
     let panel = panel_text(ITEMS[selected].1, is_android);
     if width < 76 {

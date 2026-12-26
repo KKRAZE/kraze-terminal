@@ -158,5 +158,6 @@ pub fn run() {
     println!();
     println!("{GREEN}  KRAZE CORE ONLINE{RESET}");
     println!("  Type khelp for commands.");
+    super::ui::run(true);
 
 }

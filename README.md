@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/KKRAZE/kraze-terminal/main/scripts/
 
 Run `kraze`. The launcher checks GitHub for updates at most once every 12 hours. Run `kraze-update` to review and install an update.
 
-The interactive control center supports arrow-key navigation: Up/Down or Left/Right to move, Enter to open a module, Esc to return, and Q to quit. Set `KRAZE_NO_TUI=1` to use the plain dashboard output instead.
+The interactive control center supports arrow-key navigation: Up/Down or Left/Right to switch panels immediately, Home/End to jump to the first/last panel, Esc to return to Overview, R to redraw, and Q to quit. Set `KRAZE_NO_TUI=1` to use the plain dashboard output instead.
 
 ## Uninstall
 

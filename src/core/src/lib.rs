@@ -1,4 +1,5 @@
 mod startup;
+mod logo;
 
 use std::env;
 use std::fs;
@@ -99,89 +100,9 @@ fn type_line(line: &str, delay_ms: u64) {
 }
 
 pub fn print_header() {
-    const GREEN: &str = "\x1b[38;2;118;255;3m";
-    const DIM: &str = "\x1b[38;2;76;150;28m";
-    const WHITE: &str = "\x1b[1;37m";
-    const RESET: &str = "\x1b[0m";
-
-    let art_a = [
-        "██╗  ██╗██████╗  █████╗ ███████╗███████╗",
-        "██║ ██╔╝██╔══██╗██╔══██╗╚══███╔╝██╔════╝",
-        "█████╔╝ ██████╔╝███████║  ███╔╝ █████╗  ",
-        "██╔═██╗ ██╔══██╗██╔══██║ ███╔╝  ██╔══╝  ",
-        "██║  ██╗██║  ██║██║  ██║███████╗███████╗",
-        "╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝",
-    ];
-    let art_b = [
-        "╭──────────────────────────────────────╮",
-        "│  ██╗  ██╗██████╗  █████╗ ███████╗     │",
-        "│  ██║ ██╔╝██╔══██╗██╔══██╗╚══███╔╝     │",
-        "│  █████╔╝ ██████╔╝███████║  ███╔╝      │",
-        "│  ██╔═██╗ ██╔══██╗██╔══██║ ███╔╝       │",
-        "│  ██║  ██╗██║  ██║██║  ██║███████╗     │",
-        "╰──────────────────────────────────────╯",
-    ];
-    let art_c = [
-        "ＫＫＲＡＺＥ  //  TERMINAL",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "     SYSTEMS READY  •  BUILD SMARTER",
-    ];
-    let art_d = [
-        "      .--------------------------.",
-        "      |  K R A Z E  //  CORE     |",
-        "      |  [##########]  ONLINE    |",
-        "      '--------------------------'",
-    ];
-    let art_e = [
-        "  _  __ ____  ___   ______ ______",
-        " | |/ // __ |/ _ | / ____// ____/",
-        " |   // /_/ // __ |/ /   / __/   ",
-        " |   // _, _// /_/ / /___/ /___   ",
-        " |_//_/ |_|_/_____/\\____/_____/   ",
-    ];
-    let art_f = [
-        "  +--------------------------------+",
-        "  |  KRAZE TERMINAL                |",
-        "  |  > ACCESS: LOCAL               |",
-        "  |  > STATUS: READY               |",
-        "  +--------------------------------+",
-    ];
-    let art_g = [
-        "       [ K ]  [ R ]  [ Z ]",
-        "     =======================",
-        "       BUILD  /  CREATE  /  RUN",
-    ];
-    let art_h = [
-        "  /\\  KRAZE  /\\",
-        " <  > TERMINAL <  >",
-        "  \\/  SYSTEMS \\/",
-        "       ONLINE",
-    ];
-
-    let seed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().subsec_nanos() as usize;
-    let style = seed % 8;
-    let animated = animations_enabled();
-
-    println!();
-    match style {
-        0 => for line in art_a { println!("{GREEN}{line}{RESET}"); },
-        1 => for line in art_b { println!("{GREEN}{line}{RESET}"); },
-        2 => for line in art_c { println!("{GREEN}{line}{RESET}"); },
-        3 => for line in art_d { println!("{GREEN}{line}{RESET}"); },
-        4 => for line in art_e { println!("{GREEN}{line}{RESET}"); },
-        5 => for line in art_f { println!("{GREEN}{line}{RESET}"); },
-        6 => for line in art_g { println!("{GREEN}{line}{RESET}"); },
-        _ => for line in art_h { println!("{GREEN}{line}{RESET}"); },
-    }
-    println!("{DIM}          BUILD SMARTER. WORK SIMPLER.{RESET}");
-    if animated {
-        type_line(&format!("{GREEN}          [ SYSTEM INITIALIZING ]{RESET}"), 7);
-    } else {
-        println!("{GREEN}          [ SYSTEM INITIALIZING ]{RESET}");
-    }
-    println!("{DIM}          KRAZE TERMINAL  •  v0.1{RESET}");
-    println!();
+    logo::animate();
 }
+
 
 pub fn dashboard(force_mobile: bool) {
     if force_mobile { startup::run(); return; } else { print_header(); }

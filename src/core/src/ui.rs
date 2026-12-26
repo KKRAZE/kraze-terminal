@@ -81,7 +81,7 @@ fn draw(selected: usize, page: Page, is_android: bool) -> io::Result<()> {
     }
     println!();
     println!("{DIM}  Tip: select a module and press Enter.{RESET}");
-    execute!(out, MoveTo(42, 4))?;
+    execute!(out, MoveTo(42, 3))?;
     write!(out, "{WHITE}{panel}{RESET}")?;
     out.flush()
 }

@@ -122,15 +122,36 @@ fn put_line(out: &mut io::Stdout, x: u16, y: u16, text: &str, width: usize) -> i
 fn draw(selected: usize, is_android: bool) -> io::Result<()> {
     let mut out = io::stdout();
     let (width, height) = terminal::size().unwrap_or((80, 24));
-    let width = width.max(20) as usize;
-    let height = height.max(8);
+    let width = width.max(1) as usize;
+    let height = height.max(1);
     execute!(out, MoveTo(0, 0), Clear(ClearType::All))?;
 
     put_line(&mut out, 0, 0, "K R A Z E  // CONTROL CENTER", width)?;
     put_line(&mut out, 0, 1, "Arrows: switch panel   Esc: overview   Q: quit", width)?;
 
     let panel = panel_text(ITEMS[selected].1, is_android);
-    if width < 76 {
+    if width < 32 {
+        // A single-column menu avoids collisions on very narrow terminals.
+        put_line(&mut out, 0, 3, "MODULES", width)?;
+        for index in 0..ITEMS.len() {
+            let row = 4 + index as u16;
+            let marker = if index == selected { ">" } else { " " };
+            let label = format!("{marker} {}", ITEMS[index].0);
+            let color = if index == selected { GREEN } else { DIM };
+            execute!(out, MoveTo(0, row))?;
+            write!(out, "{color}{label}{RESET}")?;
+        }
+        let panel_y = 11u16;
+        let heading = format!("{} PANEL", ITEMS[selected].0.to_ascii_uppercase());
+        put_line(&mut out, 0, panel_y, &heading, width)?;
+        let panel_width = width.saturating_sub(1);
+        let lines = wrap_lines(&panel, panel_width);
+        for (index, line) in lines.iter().enumerate() {
+            let y = panel_y + 1 + index as u16;
+            if y >= height.saturating_sub(1) { break; }
+            put_line(&mut out, 0, y, line, panel_width)?;
+        }
+    } else if width < 76 {
         put_line(&mut out, 0, 3, "MODULES", width)?;
         // Two-column menu keeps the portrait layout compact.
         let col_width = (width / 2).max(10);

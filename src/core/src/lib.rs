@@ -184,7 +184,7 @@ pub fn print_header() {
 }
 
 pub fn dashboard(force_mobile: bool) {
-    if force_mobile { startup::run(); } else { print_header(); }
+    if force_mobile { startup::run(); return; } else { print_header(); }
     let kind = if force_mobile { DeviceKind::Android } else { detect_device() };
     let title = if kind == DeviceKind::Android { "MOBILE SYSTEM" } else { "DESKTOP SYSTEM" };
     println!("\n== {title} ==");

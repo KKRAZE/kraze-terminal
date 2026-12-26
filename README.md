@@ -18,6 +18,8 @@ curl -fsSL https://raw.githubusercontent.com/KKRAZE/kraze-terminal/main/scripts/
 
 Run `kraze`. The launcher checks GitHub for updates at most once every 12 hours. Run `kraze-update` to review and install an update.
 
+The interactive control center supports arrow-key navigation: Up/Down or Left/Right to move, Enter to open a module, Esc to return, and Q to quit. Set `KRAZE_NO_TUI=1` to use the plain dashboard output instead.
+
 ## Uninstall
 
 Run `kraze-uninstall` and confirm with `y`. Any previous manual binary backup named `kraze.manual-backup` is left untouched. The uninstall removes the KRAZE package only; it does not remove your Termux home files or the curl/jq dependencies.

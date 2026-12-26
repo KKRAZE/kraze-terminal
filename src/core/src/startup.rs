@@ -114,7 +114,7 @@ pub fn run() {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     let (last, count) = record_session(now);
     let animated = enabled();
-    print!("\\x1b[2J\\x1b[H");
+    print!("\x1b[2J\x1b[H");
     super::logo::animate();
     println!("{WHITE}          KRAZE MOTION // STARTUP{RESET}");
     println!();

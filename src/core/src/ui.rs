@@ -62,54 +62,118 @@ fn panel_text(page: Page, is_android: bool) -> String {
     panel
 }
 
+fn wrap_lines(text: &str, width: usize) -> Vec<String> {
+    let width = width.max(1);
+    let mut output = Vec::new();
+    for source_line in text.lines() {
+        if source_line.is_empty() {
+            output.push(String::new());
+            continue;
+        }
+        let mut current = String::new();
+        for word in source_line.split_whitespace() {
+            if current.is_empty() {
+                if word.chars().count() <= width {
+                    current.push_str(word);
+                } else {
+                    let mut part = String::new();
+                    for ch in word.chars() {
+                        if part.chars().count() == width {
+                            output.push(part);
+                            part = String::new();
+                        }
+                        part.push(ch);
+                    }
+                    current = part;
+                }
+            } else if current.chars().count() + 1 + word.chars().count() <= width {
+                current.push(' ');
+                current.push_str(word);
+            } else {
+                output.push(current);
+                current = String::new();
+                if word.chars().count() <= width {
+                    current.push_str(word);
+                } else {
+                    let mut part = String::new();
+                    for ch in word.chars() {
+                        if part.chars().count() == width {
+                            output.push(part);
+                            part = String::new();
+                        }
+                        part.push(ch);
+                    }
+                    current = part;
+                }
+            }
+        }
+        if !current.is_empty() { output.push(current); }
+    }
+    output
+}
+
+fn put_line(out: &mut io::Stdout, x: u16, y: u16, text: &str, width: usize) -> io::Result<()> {
+    let clipped: String = text.chars().take(width).collect();
+    execute!(out, MoveTo(x, y))?;
+    write!(out, "{clipped}")?;
+    Ok(())
+}
+
 fn draw(selected: usize, is_android: bool) -> io::Result<()> {
     let mut out = io::stdout();
-    let (width, _) = terminal::size().unwrap_or((80, 24));
+    let (width, height) = terminal::size().unwrap_or((80, 24));
+    let width = width.max(20) as usize;
+    let height = height.max(8);
     execute!(out, MoveTo(0, 0), Clear(ClearType::All))?;
 
-    println!("{GREEN} K R A Z E{RESET}  {DIM}// CONTROL CENTER{RESET}");
-    println!("{DIM} ↑ ↓ navigate   Enter select   Esc overview   Q quit{RESET}");
-    println!();
+    put_line(&mut out, 0, 0, "K R A Z E  // CONTROL CENTER", width)?;
+    put_line(&mut out, 0, 1, "Arrows: navigate   R: refresh   Q: quit", width)?;
 
-    let page = ITEMS[selected].1;
+    let panel = panel_text(ITEMS[selected].1, is_android);
     if width < 76 {
-        // Termux screens are narrow: stack the menu and content vertically.
-        println!("{WHITE} MODULES{RESET}");
-        for (index, (label, _)) in ITEMS.iter().enumerate() {
-            if index == selected {
-                println!(" {GREEN}▶ {label}{RESET}");
-            } else {
-                println!(" {DIM}  {label}{RESET}");
-            }
+        put_line(&mut out, 0, 3, "MODULES", width)?;
+        // Two-column menu keeps the portrait layout compact.
+        let col_width = (width / 2).max(10);
+        for index in 0..ITEMS.len() {
+            let row = 4 + (index / 2) as u16;
+            let col = if index % 2 == 0 { 0 } else { col_width as u16 };
+            let marker = if index == selected { ">" } else { " " };
+            let label = format!("{marker} {}", ITEMS[index].0);
+            let color = if index == selected { GREEN } else { DIM };
+            execute!(out, MoveTo(col, row))?;
+            write!(out, "{color}{label}{RESET}")?;
         }
-        println!();
-        println!("{DIM} ────────────────────────────────{RESET}");
-        println!("{WHITE} {}{RESET}", ITEMS[selected].0.to_ascii_uppercase());
-        println!("{}", panel_text(page, is_android));
+        let panel_y = 8u16;
+        let heading = format!("{} PANEL", ITEMS[selected].0.to_ascii_uppercase());
+        put_line(&mut out, 0, panel_y, &heading, width)?;
+        let panel_width = width.saturating_sub(1);
+        let lines = wrap_lines(&panel, panel_width);
+        for (index, line) in lines.iter().enumerate() {
+            let y = panel_y + 1 + index as u16;
+            if y >= height.saturating_sub(1) { break; }
+            put_line(&mut out, 0, y, line, panel_width)?;
+        }
     } else {
-        println!("{WHITE} MODULES{RESET}                              {WHITE}LIVE PANEL{RESET}");
-        println!("{DIM} ─────────────────────               ─────────────────────────────────{RESET}");
-        let lines: Vec<&str> = panel_text(page, is_android).lines().collect();
-        let menu_rows = ITEMS.len().max(lines.len());
-        for row in 0..menu_rows {
+        put_line(&mut out, 1, 3, "MODULES", 20)?;
+        put_line(&mut out, 25, 3, "LIVE PANEL", width.saturating_sub(25))?;
+        let panel_width = width.saturating_sub(27);
+        let panel_lines = wrap_lines(&panel, panel_width);
+        let rows = (ITEMS.len()).max(panel_lines.len());
+        for row in 0..rows {
+            let y = 4 + row as u16;
+            if y >= height.saturating_sub(1) { break; }
             if row < ITEMS.len() {
                 let (label, _) = ITEMS[row];
-                if row == selected {
-                    write!(out, "{GREEN} ▶ {label:<17}{RESET}")?;
-                } else {
-                    write!(out, "{DIM}   {label:<17}{RESET}")?;
-                }
-            } else {
-                write!(out, "                    ")?;
+                let color = if row == selected { GREEN } else { DIM };
+                let marker = if row == selected { ">" } else { " " };
+                execute!(out, MoveTo(1, y))?;
+                write!(out, "{color}{marker} {label:<18}{RESET}")?;
             }
-            if let Some(line) = lines.get(row) {
-                write!(out, "   {WHITE}{line}{RESET}")?;
+            if let Some(line) = panel_lines.get(row) {
+                put_line(&mut out, 25, y, line, panel_width)?;
             }
-            writeln!(out)?;
         }
     }
-    println!();
-    println!("{DIM} R refresh  |  Home first  |  End last  |  Q quit{RESET}");
     out.flush()
 }
 
@@ -132,7 +196,6 @@ pub fn run(is_android: bool) {
 
     loop {
         if draw(selected, is_android).is_err() { break; }
-
         match event::read() {
             Ok(Event::Key(key)) => match key.code {
                 KeyCode::Up | KeyCode::Left => selected = if selected == 0 { ITEMS.len() - 1 } else { selected - 1 },

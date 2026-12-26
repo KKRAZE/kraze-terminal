@@ -1,5 +1,6 @@
 mod startup;
 mod logo;
+mod ui;
 
 use std::env;
 use std::fs;
@@ -116,6 +117,7 @@ pub fn dashboard(force_mobile: bool) {
     println!("\n== NETWORK ==\n{}", network());
     println!("\nKRAZE CORE ONLINE | {}", run("date", &[]).unwrap_or_default());
     println!("Type khelp for commands.");
+    ui::run(kind == DeviceKind::Android);
 }
 
 pub fn help() {

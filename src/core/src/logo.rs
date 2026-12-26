@@ -55,7 +55,8 @@ pub fn animate() {
     let animated = io::stdout().is_terminal()
         && env::var_os("KRAZE_NO_ANIMATION").is_none()
         && env::var("TERM").map(|v| v != "dumb").unwrap_or(true);
-    let frames = if animated { 36 } else { 1 };
+    // Play three complete rotations before handing control back to startup.
+    let frames = if animated { 108 } else { 1 };
     let mut out = io::stdout();
 
     for i in 0..frames {

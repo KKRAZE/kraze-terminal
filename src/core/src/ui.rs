@@ -135,7 +135,7 @@ fn draw(selected: usize, panel: &str) -> io::Result<()> {
         for index in 0..ITEMS.len() {
             let row = 4 + index as u16;
             let marker = if index == selected { ">" } else { " " };
-            let label = format!("{marker} {}", ITEMS[index].0);
+            let label: String = format!("{marker} {}", ITEMS[index].0).chars().take(width).collect();
             let color = if index == selected { GREEN } else { DIM };
             execute!(out, MoveTo(0, row))?;
             write!(out, "{color}{label}{RESET}")?;
@@ -167,7 +167,7 @@ fn draw(selected: usize, panel: &str) -> io::Result<()> {
         let heading = format!("{} PANEL", ITEMS[selected].0.to_ascii_uppercase());
         put_line(&mut out, 0, panel_y, &heading, width)?;
         let panel_width = width.saturating_sub(1);
-        let lines = wrap_lines(&panel, panel_width);
+        let lines = wrap_lines(panel, panel_width);
         for (index, line) in lines.iter().enumerate() {
             let y = panel_y + 1 + index as u16;
             if y >= height.saturating_sub(1) { break; }

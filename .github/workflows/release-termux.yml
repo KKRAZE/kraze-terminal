@@ -32,7 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="0.1.4"
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ -z "$VERSION" || "$VERSION" == "$GITHUB_REF_NAME" ]]; then
+            echo "Expected a version tag like v0.1.5, got: $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
           PKG="$RUNNER_TEMP/kraze-deb"
           mkdir -p "$PKG/DEBIAN" "$PKG/data/data/com.termux/files/usr/bin"
           sed "s/^Version: .*/Version: ${VERSION}/" packaging/termux/control > "$PKG/DEBIAN/control"
@@ -45,7 +50,7 @@ jobs:
       - name: Publish GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.4
+          tag_name: ${{ github.ref_name }}
           target_commitish: main
           files: ${{ runner.temp }}/kraze-termux-aarch64.deb
           generate_release_notes: true

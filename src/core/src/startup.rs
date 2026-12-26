@@ -114,22 +114,8 @@ pub fn run() {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     let (last, count) = record_session(now);
     let animated = enabled();
-    let logo = [
-        "██╗  ██╗██████╗  █████╗ ███████╗███████╗",
-        "██║ ██╔╝██╔══██╗██╔══██╗╚══███╔╝██╔════╝",
-        "█████╔╝ ██████╔╝███████║  ███╔╝ █████╗  ",
-        "██╔═██╗ ██╔══██╗██╔══██║ ███╔╝  ██╔══╝  ",
-        "██║  ██╗██║  ██║██║  ██║███████╗███████╗",
-        "╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝",
-    ];
-
-    print!("\x1b[2J\x1b[H");
-    println!();
-    for row in logo {
-        if animated { line(&format!("{GREEN}{row}{RESET}"), 2); }
-        else { println!("{GREEN}{row}{RESET}"); }
-    }
-    println!("{DIM}          BUILD SMARTER. WORK SIMPLER.{RESET}");
+    print!("\\x1b[2J\\x1b[H");
+    super::logo::animate();
     println!("{WHITE}          KRAZE MOTION // STARTUP{RESET}");
     println!();
 

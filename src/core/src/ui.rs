@@ -1,3 +1,4 @@
+use std::env;
 use std::io::{self, IsTerminal, Write};
 use crossterm::{
     cursor::{Hide, MoveTo, Show},
@@ -88,7 +89,7 @@ fn draw(selected: usize, page: Page, is_android: bool) -> io::Result<()> {
 }
 
 pub fn run(is_android: bool) {
-    if !io::stdout().is_terminal() {
+    if !io::stdout().is_terminal() || env::var_os("KRAZE_NO_TUI").is_some() {
         return;
     }
 
@@ -113,8 +114,10 @@ pub fn run(is_android: bool) {
 
         match event::read() {
             Ok(Event::Key(key)) => match key.code {
-                KeyCode::Up => selected = if selected == 0 { ITEMS.len() - 1 } else { selected - 1 },
-                KeyCode::Down => selected = (selected + 1) % ITEMS.len(),
+                KeyCode::Up | KeyCode::Left => selected = if selected == 0 { ITEMS.len() - 1 } else { selected - 1 },
+                KeyCode::Down | KeyCode::Right => selected = (selected + 1) % ITEMS.len(),
+                KeyCode::Home => selected = 0,
+                KeyCode::End => selected = ITEMS.len() - 1,
                 KeyCode::Enter => opened = true,
                 KeyCode::Esc => opened = false,
                 KeyCode::Char('q') | KeyCode::Char('Q') => {

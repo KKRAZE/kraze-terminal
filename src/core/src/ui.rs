@@ -67,7 +67,8 @@ fn draw(selected: usize, page: Page, is_android: bool) -> io::Result<()> {
         }
         Page::Battery => {
             panel.push_str("  BATTERY STATUS\n\n  ");
-            panel.push_str(if is_android { &crate::battery() } else { "Battery telemetry is available on supported devices." });
+            let battery = if is_android { crate::battery() } else { "Battery telemetry is available on supported devices.".to_string() };
+            panel.push_str(&battery);
         }
         Page::Help => {
             panel.push_str("  KEYBOARD SHORTCUTS\n\n  ↑ / ↓     Move through modules\n  Enter     Open selected module\n  Esc       Return to module list\n  R         Refresh current panel\n  Q         Quit KRAZE Terminal\n\n  COMMANDS\n  ksys      System information\n  knet      Network information\n  kstorage  Storage information\n  kbat      Battery information\n  khelp     Show command help");
